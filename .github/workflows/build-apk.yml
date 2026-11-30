@@ -1,0 +1,56 @@
+
+name: Build MagoMR APK
+
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extrair projeto
+        run: |
+          unzip -o MagoMR-APK-BUILD-KIT.zip
+          unzip -o MagoMR-2.0.zip
+
+      - name: Instalar dependências
+        working-directory: MagoMR
+        run: npm install
+
+      - name: Compilar web
+        working-directory: MagoMR
+        run: npm run build
+
+      - name: Preparar Android
+        working-directory: MagoMR
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Gerar APK
+        working-directory: MagoMR/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MagoMR-APK
+          path: MagoMR/android/app/build/outputs/apk/debug/app-debug.apk
